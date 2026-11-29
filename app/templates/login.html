@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E293B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <title>Login - Expense Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo"></div>
+        <h1>Welcome Back</h1>
+        <p class="auth-subtitle">Sign in to your Expense Tracker account</p>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-error" role="alert">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      {% if info_message %}
+      <div class="alert alert-info" role="status">
+        {{ info_message }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('views.login') }}{% if request.args.get('next') %}?next={{ request.args.get('next') | urlencode }}{% endif %}" class="auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label>
+          Email Address
+          <input type="email" name="email" required autocomplete="email" placeholder="you@example.com" value="{{ request.form.get('email', '') }}">
+        </label>
+
+        <label>
+          Password
+          <input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+        </label>
+
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+
+      <div class="guest-trial-wrapper">
+        <div class="auth-divider"><span>OR</span></div>
+        {% if trial_eligible %}
+        <form method="POST" action="{{ url_for('views.start_guest') }}" class="guest-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn-guest-trial" id="btn-guest-trial">
+            <span class="guest-icon" aria-hidden="true">⚡</span>
+            <span>Try Demo / Continue as Guest</span>
+          </button>
+        </form>
+        <p class="guest-hint">Instant 30-minute demo with preloaded sample data. No credit card or signup required.</p>
+        {% else %}
+        <div class="trial-exhausted-card">
+          <div class="trial-exhausted-header">
+            <span class="badge badge-trial-used">One-Time Trial Used</span>
+          </div>
+          <p class="trial-exhausted-text">
+            The guest demo has already been used on this browser. Create a free account or sign in to continue managing your expenses.
+          </p>
+          <a href="{{ url_for('views.register') }}" class="btn-outline-cta">Create Free Account</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="auth-footer">
+        <p>Don't have an account? <a href="{{ url_for('views.register') }}">Create an account</a></p>
+        <button type="button" class="nav-btn pwa-install-btn" data-pwa-install hidden style="margin-top: 0.75rem;">Install App</button>
+      </div>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='pwa.js') }}"></script>
+</body>
+
+</html>

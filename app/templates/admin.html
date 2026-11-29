@@ -1,0 +1,121 @@
+{% extends "admin_base.html" %}
+
+{% block admin_title %}Admin Overview{% endblock %}
+
+{% block admin_content %}
+  <!-- Platform KPI Stats -->
+  <section class="panel wide">
+    <h2>Platform Overview</h2>
+    <div class="admin-stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Registered Users</span>
+        <strong class="stat-value">{{ stats.total_users }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Users</span>
+        <strong class="stat-value text-success">{{ stats.active_users }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Transactions</span>
+        <strong class="stat-value">{{ stats.total_transactions }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Platform Volume</span>
+        <strong class="stat-value">{{ "{:,.2f}".format(stats.total_volume) }} {{ base_currency }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- Release 1 Operational Summary Cards -->
+  <section class="panel wide">
+    <div class="panel-header-row">
+      <div>
+        <h2>System &amp; Operations Summary</h2>
+        <p class="section-desc">Live operational status from health, database, audit, error, backup, and security services.</p>
+      </div>
+      <button type="button" id="btn-refresh-overview" class="btn-outline btn-sm">Refresh</button>
+    </div>
+    <div id="admin-overview-cards" class="admin-ops-grid">
+      <div class="admin-loading">Loading system summary...</div>
+    </div>
+  </section>
+
+  <!-- Users Management Table -->
+  <section class="panel wide">
+    <div class="panel-header-row">
+      <div>
+        <h2>User Accounts &amp; Permissions</h2>
+        <p class="section-desc">Manage system access, activate/deactivate accounts, and review role assignments.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" id="user-search" class="admin-input" placeholder="Search by name or email..." aria-label="Search users">
+      <select id="user-role-filter" class="admin-select" aria-label="Filter by role">
+        <option value="">All Roles</option>
+        <option value="admin">Admin</option>
+        <option value="user">User</option>
+      </select>
+      <select id="user-status-filter" class="admin-select" aria-label="Filter by status">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Deactivated</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table class="admin-table" id="admin-users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Transactions</th>
+            <th>Joined</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr data-name="{{ u.full_name | lower }}" data-email="{{ u.email | lower }}" data-role="{{ u.role }}" data-status="{{ 'active' if u.is_active else 'inactive' }}">
+            <td>#{{ u.id }}</td>
+            <td class="font-medium">{{ u.full_name }}</td>
+            <td class="text-muted">{{ u.email }}</td>
+            <td>
+              <span class="badge {% if u.role == 'admin' %}badge-admin{% else %}badge-user{% endif %}">
+                {{ u.role | capitalize }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                {% if u.is_active %}Active{% else %}Deactivated{% endif %}
+              </span>
+            </td>
+            <td>{{ u.transaction_count }}</td>
+            <td class="text-muted text-sm">{{ u.created_at[:10] }}</td>
+            <td class="text-right">
+              {% if u.id != current_user.id %}
+              <button type="button" class="btn-sm btn-outline toggle-status-btn" data-user-id="{{ u.id }}">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+              <button type="button" class="btn-sm btn-danger delete-user-btn" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}">
+                Delete
+              </button>
+              {% else %}
+              <span class="text-muted text-sm">(You)</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="users-pagination" class="pagination" hidden>
+      <button type="button" id="users-prev" class="btn-pagination">‹ Previous</button>
+      <span id="users-page-info" class="page-info"></span>
+      <button type="button" id="users-next" class="btn-pagination">Next ›</button>
+    </div>
+  </section>
+{% endblock %}

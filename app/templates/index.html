@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_guest %}Guest Demo - {% endif %}Expense Tracker{% endblock %}
+
+{% block content %}
+  {% if is_guest %}
+  <aside class="guest-banner" role="status">
+    <div class="guest-banner-left">
+      <span class="badge-guest-demo">GUEST DEMO</span>
+      <span class="guest-banner-text">You're exploring Expense Tracker in Guest Mode. Your demo data is temporary.</span>
+    </div>
+    <div class="guest-banner-right">
+      <a href="{{ url_for('views.register') }}" class="btn-banner-cta">Create Free Account</a>
+      <a href="{{ url_for('views.exit_guest') }}" class="btn-banner-exit" title="Exit Guest Session">Exit Trial</a>
+    </div>
+  </aside>
+  {% endif %}
+
+  <header>
+    <div class="brand-wrap">
+      <h1>Expense Tracker</h1>
+    </div>
+    <div class="header-right">
+      <p id="balance-line">Balance <strong id="balance">0.00</strong> {{ base_currency }}</p>
+      {% if is_guest %}
+      <nav class="user-nav">
+        <span class="user-pill guest-pill">
+          <span class="user-avatar guest-avatar">G</span>
+          <span class="user-name">Guest Explorer</span>
+          <span class="badge badge-guest">Demo</span>
+        </span>
+        <a href="{{ url_for('views.register') }}" class="nav-btn nav-btn-primary">Create Free Account</a>
+        <a href="{{ url_for('views.exit_guest') }}" class="nav-btn nav-btn-outline">Exit</a>
+      </nav>
+      {% elif current_user %}
+      <nav class="user-nav">
+        <span class="user-pill">
+          <span class="user-avatar">{{ current_user.full_name[:1] | upper }}</span>
+          <span class="user-name">{{ current_user.full_name }}</span>
+          {% if current_user.role == 'admin' %}
+          <span class="badge badge-admin">Admin</span>
+          {% endif %}
+        </span>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('views.admin_dashboard') }}" class="nav-btn">Admin</a>
+        {% endif %}
+        <a href="{{ url_for('views.profile') }}" class="nav-btn">Profile</a>
+        <button type="button" id="pwa-install-btn" class="nav-btn pwa-install-btn" data-pwa-install hidden>Install App</button>
+        <a href="{{ url_for('views.logout') }}" class="nav-btn nav-btn-outline">Logout</a>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main>
+    {% with active_page='dashboard', active_label='Dashboard' %}
+      {% include "_feature_nav.html" %}
+    {% endwith %}
+    <section class="panel" aria-labelledby="add-h">
+      <h2 id="add-h">Add a transaction</h2>
+      <form id="tx-form">
+        <div class="toggle" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="type" value="expense" checked> Expense</label>
+          <label><input type="radio" name="type" value="income"> Income</label>
+        </div>
+        <label>Amount <input name="amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Category <select name="category" id="category"></select></label>
+        <label>Date <input name="date" type="date" id="tx-date" required></label>
+        <label>Note <input name="note" maxlength="200"></label>
+        <button type="submit">Save transaction</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section class="panel wide" aria-labelledby="sum-h">
+      <div class="panel-header-row">
+        <h2 id="sum-h">Summary</h2>
+        <div class="excel-actions">
+          <button type="button" id="btn-open-import" class="btn-action" title="Import expenses from Excel">
+            <span class="action-icon">📥</span> Import Excel
+          </button>
+          <button type="button" id="btn-export-excel" class="btn-action" title="Export report to Excel">
+            <span class="action-icon">📊</span> Export Excel
+          </button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="tabs" id="tabs">
+          <button data-period="day">Day</button>
+          <button data-period="month" class="active">Month</button>
+          <button data-period="year">Year</button>
+          <button data-period="days">Last N days</button>
+        </div>
+        <label>Around <input type="date" id="anchor"></label>
+        <label id="days-wrap" hidden>Days <input type="number" id="days" value="30" min="1" max="3650"></label>
+      </div>
+      <div class="totals">
+        <div class="income">Income <strong id="income">0.00</strong></div>
+        <div class="expense">Expenses <strong id="expense">0.00</strong></div>
+      </div>
+      <img id="chart" alt="Income versus expenses bar chart and expense categories pie chart">
+      <form id="convert-form" class="inline">
+        <label>Show balance in <input id="to" value="INR" maxlength="3" size="4"></label>
+        <button type="submit">Convert</button>
+        <span id="converted"></span>
+      </form>
+    </section>
+
+    <section class="panel wide" aria-labelledby="list-h">
+      <div class="panel-header-row">
+        <h2 id="list-h">Transactions in this period</h2>
+        {% if is_guest %}
+        <span class="demo-tag">Temporary Sample Data</span>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Note</th>
+              <th class="num">Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden>Nothing here yet. Add your first transaction above or import an Excel spreadsheet.</p>
+
+      <!-- Pagination Controls -->
+      <div id="pagination" class="pagination" hidden role="navigation" aria-label="Transaction pages">
+        <button type="button" id="btn-prev-page" class="btn-pagination" aria-label="Previous page" disabled>‹ Previous</button>
+        <span id="page-info" class="page-info" aria-live="polite"></span>
+        <button type="button" id="btn-next-page" class="btn-pagination" aria-label="Next page" disabled>Next ›</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Excel Import Modal -->
+  <div id="import-modal" class="modal" hidden role="dialog" aria-labelledby="modal-title" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">Import Expenses from Excel</h3>
+        <button type="button" class="btn-close" id="btn-close-modal" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Upload an <code>.xlsx</code> file containing columns: <strong>Date, Title, Category, Amount, Payment Method, Description</strong>.
+        </p>
+        <div class="template-wrap">
+          <a href="#" id="link-download-template" class="btn-template-link">
+            <span>📥 Download Sample Excel Template (.xlsx)</span>
+          </a>
+        </div>
+        <form id="import-form">
+          <div class="drop-zone" id="drop-zone">
+            <span class="drop-icon">📊</span>
+            <p class="drop-title">Select or drag & drop an Excel file</p>
+            <p class="drop-sub">Supported formats: .xlsx (Max size: 4 MB)</p>
+            <input type="file" name="file" id="excel-file" accept=".xlsx" required class="file-input-hidden">
+            <div id="file-preview" class="file-preview" hidden>
+              <span class="file-name" id="file-preview-name"></span>
+              <button type="button" id="btn-clear-file" class="btn-clear-file">&times;</button>
+            </div>
+          </div>
+          <div class="modal-buttons">
+            <button type="button" class="btn-outline" id="btn-cancel-import">Cancel</button>
+            <button type="submit" class="btn-primary" id="btn-submit-import">Start Import</button>
+          </div>
+        </form>
+        <div id="import-summary" class="import-summary" hidden></div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

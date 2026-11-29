@@ -1,0 +1,20 @@
+{% extends "admin_base.html" %}
+
+{% block admin_title %}{{ page_title }}{% endblock %}
+
+{% block admin_content %}
+  <section class="panel wide">
+    <div class="panel-header-row">
+      <div>
+        <h2>{{ page_title }}</h2>
+        <p class="section-desc">{{ page_subtitle }}</p>
+      </div>
+      <button type="button" id="btn-refresh-section" class="btn-outline btn-sm">Refresh</button>
+    </div>
+
+    <div id="admin-section-status" class="message" role="status" hidden></div>
+    <div id="admin-section-root">
+      <div class="admin-loading">Loading {{ page_title | lower }}...</div>
+    </div>
+  </section>
+{% endblock %}
