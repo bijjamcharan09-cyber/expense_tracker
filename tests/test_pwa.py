@@ -72,3 +72,35 @@ def test_pwa_install_button_and_script_present(client):
     assert 'rel="apple-touch-icon"' in html
     assert 'data-pwa-install' in html
     assert '/static/pwa.js' in html
+
+
+def test_index_url_for_resolves_to_root(app_instance):
+    from flask import url_for
+    with app_instance.test_request_context():
+        assert url_for("views.index") == "/"
+
+
+def test_pwa_and_password_toggle_across_auth_and_profile_pages(unauth_client, client):
+    for path in ("/login", "/register"):
+        resp = unauth_client.get(path)
+        assert resp.status_code == 200
+        html = resp.get_data(as_text=True)
+        assert 'rel="manifest"' in html
+        assert 'rel="apple-touch-icon"' in html
+        assert '/static/pwa.js' in html
+        assert 'data-pwa-install' in html
+        assert 'data-password-toggle' in html
+        assert '/static/password-toggle.js' in html
+
+    profile_resp = client.get("/profile")
+    assert profile_resp.status_code == 200
+    profile_html = profile_resp.get_data(as_text=True)
+    assert 'rel="manifest"' in profile_html
+    assert 'rel="apple-touch-icon"' in profile_html
+    assert '/static/pwa.js' in profile_html
+    assert 'data-pwa-install' in profile_html
+    assert 'data-password-toggle' in profile_html
+    assert '/static/password-toggle.js' in profile_html
+
+    js_resp = unauth_client.get("/static/password-toggle.js")
+    assert js_resp.status_code == 200

@@ -44,7 +44,10 @@
 
         <label>
           Password
-          <input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+          <div class="password-input-wrap">
+            <input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </label>
 
         <button type="submit" class="btn-primary">Sign In</button>
@@ -81,6 +84,7 @@
     </div>
   </div>
   <script src="{{ url_for('static', filename='pwa.js') }}"></script>
+  <script src="{{ url_for('static', filename='password-toggle.js') }}"></script>
 </body>
 
 </html>

@@ -100,9 +100,9 @@ def readiness_check():
         }, 503
 
 
-@views_bp.get("/")
-@views_bp.get("/api/index")
 @views_bp.get("/api/index.py")
+@views_bp.get("/api/index")
+@views_bp.get("/")
 def index():
     user = get_current_user()
     if user:

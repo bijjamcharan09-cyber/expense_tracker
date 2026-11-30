@@ -22,10 +22,19 @@
     }
   }
 
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(err => {
+      console.warn('Service worker registration failed:', err);
     });
+  }
+
+  if ('serviceWorker' in navigator) {
+    if (document.readyState === 'complete') {
+      registerServiceWorker();
+    } else {
+      window.addEventListener('load', registerServiceWorker);
+    }
   }
 
   window.addEventListener('beforeinstallprompt', event => {
@@ -43,6 +52,8 @@
     if (isStandaloneMode()) {
       document.body.classList.add('pwa-standalone');
       updateInstallButtons(false);
+    } else if (deferredInstallPrompt) {
+      updateInstallButtons(true);
     }
 
     document.querySelectorAll('[data-pwa-install]').forEach(btn => {

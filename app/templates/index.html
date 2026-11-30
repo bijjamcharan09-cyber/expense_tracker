@@ -30,6 +30,7 @@
           <span class="badge badge-guest">Demo</span>
         </span>
         <a href="{{ url_for('views.register') }}" class="nav-btn nav-btn-primary">Create Free Account</a>
+        <button type="button" id="pwa-install-btn-guest" class="nav-btn pwa-install-btn" data-pwa-install hidden>Install App</button>
         <a href="{{ url_for('views.exit_guest') }}" class="nav-btn nav-btn-outline">Exit</a>
       </nav>
       {% elif current_user %}

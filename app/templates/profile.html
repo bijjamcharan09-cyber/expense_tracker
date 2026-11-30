@@ -3,14 +3,21 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1E293B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ExpenseTracker">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <title>User Profile - Expense Tracker</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
+  <div id="pwa-offline-banner" class="pwa-offline-banner" role="status" hidden>
+    You are offline. Reconnect to sync or modify financial records.
+  </div>
   <header>
     <div class="brand-wrap">
       <h1>Account Profile</h1>
@@ -20,6 +27,7 @@
       {% if current_user.role == 'admin' %}
       <a href="{{ url_for('views.admin_dashboard') }}" class="nav-btn">Admin</a>
       {% endif %}
+      <button type="button" id="pwa-install-btn" class="nav-btn pwa-install-btn" data-pwa-install hidden>Install App</button>
       <a href="{{ url_for('views.logout') }}" class="nav-btn nav-btn-outline">Logout</a>
     </nav>
   </header>
@@ -63,23 +71,34 @@
         <h3 class="mt-4">Change Password</h3>
         <label>
           Current Password
-          <input type="password" name="current_password" placeholder="Enter current password to change" autocomplete="current-password">
+          <div class="password-input-wrap">
+            <input type="password" name="current_password" placeholder="Enter current password to change" autocomplete="current-password">
+            <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </label>
 
         <label>
           New Password (min 8 characters)
-          <input type="password" name="new_password" placeholder="New password" minlength="8" autocomplete="new-password">
+          <div class="password-input-wrap">
+            <input type="password" name="new_password" placeholder="New password" minlength="8" autocomplete="new-password">
+            <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </label>
 
         <label>
           Confirm New Password
-          <input type="password" name="confirm_new_password" placeholder="Confirm new password" minlength="8" autocomplete="new-password">
+          <div class="password-input-wrap">
+            <input type="password" name="confirm_new_password" placeholder="Confirm new password" minlength="8" autocomplete="new-password">
+            <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-pressed="false"></button>
+          </div>
         </label>
 
         <button type="submit" class="btn-primary mt-2">Save Profile Changes</button>
       </form>
     </section>
   </main>
+  <script src="{{ url_for('static', filename='pwa.js') }}"></script>
+  <script src="{{ url_for('static', filename='password-toggle.js') }}"></script>
 </body>
 
 </html>
