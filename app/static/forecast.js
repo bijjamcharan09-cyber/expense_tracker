@@ -112,7 +112,7 @@ function renderForecastChart(forecast) {
   }).join("");
 
   container.innerHTML = `
-    <div class="chart-legend" style="display:flex;gap:1rem;margin-bottom:0.5rem;font-size:0.85rem;color:#475569;">
+    <div class="chart-legend" style="display:flex;flex-wrap:wrap;gap:0.75rem 1rem;margin-bottom:0.5rem;font-size:0.85rem;color:#475569;">
       <span><span style="display:inline-block;width:10px;height:10px;background:#15803D;border-radius:2px;margin-right:4px;"></span>Income</span>
       <span><span style="display:inline-block;width:10px;height:10px;background:#DC2626;border-radius:2px;margin-right:4px;"></span>Expenses</span>
       <span>(Dashed = Predicted)</span>

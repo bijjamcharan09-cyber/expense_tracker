@@ -18,19 +18,9 @@
   <div id="pwa-offline-banner" class="pwa-offline-banner" role="status" hidden>
     You are offline. Reconnect to sync or modify financial records.
   </div>
-  <header>
-    <div class="brand-wrap">
-      <h1>Account Profile</h1>
-    </div>
-    <nav class="user-nav">
-      <a href="{{ url_for('views.index') }}" class="nav-btn">Dashboard</a>
-      {% if current_user.role == 'admin' %}
-      <a href="{{ url_for('views.admin_dashboard') }}" class="nav-btn">Admin</a>
-      {% endif %}
-      <button type="button" id="pwa-install-btn" class="nav-btn pwa-install-btn" data-pwa-install hidden>Install App</button>
-      <a href="{{ url_for('views.logout') }}" class="nav-btn nav-btn-outline">Logout</a>
-    </nav>
-  </header>
+  {% with header_title='Account Profile', show_balance=False, show_dashboard_link=True, show_profile_link=False %}
+    {% include "_app_header.html" %}
+  {% endwith %}
 
   <main class="profile-main">
     <section class="panel profile-card">
