@@ -67,6 +67,14 @@ class Config:
     # Keep DATABASE for backward compatibility with existing tests
     DATABASE = DATABASE_PATH
 
+    # Profile picture storage directory (outside static/ so auth & ownership are enforced)
+    raw_avatar_dir = os.getenv("AVATAR_DIR", "").strip()
+    AVATAR_DIR = (
+        str(Path(raw_avatar_dir) if Path(raw_avatar_dir).is_absolute() else (BASE_DIR / raw_avatar_dir))
+        if raw_avatar_dir
+        else ""
+    )
+
     BASE_CURRENCY = os.getenv("BASE_CURRENCY", "INR(₹)").upper()
     EXCHANGE_API_URL = os.getenv("EXCHANGE_API_URL", "https://api.frankfurter.app/latest")
     EXCHANGE_TIMEOUT = 5  # seconds

@@ -72,11 +72,20 @@ def create_app(test_config=None):
     # Global template context processor
     @app.context_processor
     def inject_template_globals():
+        user = get_current_user()
+        avatar_url = None
+        if user:
+            from .services.avatars import get_user_avatar_info
+            avatar_info = get_user_avatar_info(user["id"])
+            if avatar_info:
+                avatar_url = url_for("views.get_avatar", v=avatar_info["mtime"])
         return {
-            "current_user": get_current_user(),
+            "current_user": user,
+            "current_user_avatar_url": avatar_url,
             "is_guest": is_active_guest(),
             "csrf_token": generate_csrf_token(),
             "base_currency": app.config.get("BASE_CURRENCY", "INR(₹)"),
+            "github_repo_url": "https://github.com/bijjamcharan09-cyber/expense_tracker",
         }
 
     # CLI command: init-db

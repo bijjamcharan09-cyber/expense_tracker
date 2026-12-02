@@ -5,9 +5,15 @@ from datetime import date, datetime, timezone
 import io
 import time
 
-from flask import Blueprint, Response, current_app, jsonify, request, send_file, session
+from flask import Blueprint, Response, current_app, jsonify, request, send_file, session, url_for
 
 from . import db
+from .services.avatars import (
+    AvatarValidationError,
+    get_user_avatar_info,
+    remove_user_avatar,
+    save_user_avatar,
+)
 from .auth import (
     admin_required,
     get_current_guest_id,
@@ -194,6 +200,68 @@ def update_current_user_api():
 
     updated = db.get_user_by_id(user["id"])
     return jsonify(user=db.user_to_dict(updated)), 200
+
+
+@bp.get("/profile/avatar")
+@login_required
+def get_profile_avatar_api():
+    """Return metadata for the authenticated user's profile picture."""
+    user = get_current_user()
+    info = get_user_avatar_info(user["id"])
+    return jsonify(
+        has_avatar=bool(info),
+        avatar_url=url_for("views.get_avatar", v=info["mtime"]) if info else None,
+    ), 200
+
+
+@bp.post("/profile/avatar")
+@login_required
+def upload_profile_avatar_api():
+    """Upload or update the authenticated user's profile picture."""
+    if not validate_csrf():
+        return jsonify(error="Security token mismatch. Please refresh and try again."), 403
+
+    user = get_current_user()
+    try:
+        info = save_user_avatar(user["id"], request.files.get("avatar"))
+        db.audit_log(
+            action="avatar_upload",
+            entity_type="user",
+            entity_id=str(user["id"]),
+            user_id=user["id"],
+            metadata={"mimetype": info["mimetype"]},
+        )
+        return jsonify(
+            success=True,
+            avatar_url=url_for("views.get_avatar", v=info["mtime"]),
+            message="Profile picture updated successfully.",
+        ), 200
+    except AvatarValidationError as err:
+        return jsonify(error=str(err)), 400
+
+
+@bp.delete("/profile/avatar")
+@login_required
+def delete_profile_avatar_api():
+    """Delete the authenticated user's profile picture."""
+    if not validate_csrf():
+        return jsonify(error="Security token mismatch. Please refresh and try again."), 403
+
+    user = get_current_user()
+    removed = remove_user_avatar(user["id"])
+    if removed:
+        db.audit_log(
+            action="avatar_delete",
+            entity_type="user",
+            entity_id=str(user["id"]),
+            user_id=user["id"],
+        )
+    return jsonify(
+        success=True,
+        removed=removed,
+        avatar_url=None,
+        message="Profile picture removed.",
+    ), 200
 
 
 # ============================================================================

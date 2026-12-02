@@ -723,6 +723,8 @@ def update_user(user_id: int, **fields) -> bool:
     cur = conn.execute(f"UPDATE users SET {set_clause} WHERE id = ?", values)
     conn.commit()
     cache.invalidate_user(user_id)
+    if has_app_context() and getattr(g, "current_user", None) and g.current_user.get("id") == user_id:
+        g.current_user = None
     return cur.rowcount > 0
 
 
@@ -735,6 +737,11 @@ def delete_user(user_id: int) -> bool:
     conn.commit()
     cache.invalidate_user(user_id)
     cache.invalidate_user_summary(user_id)
+    try:
+        from .services.avatars import remove_user_avatar
+        remove_user_avatar(user_id)
+    except Exception:
+        pass
     return cur.rowcount > 0
 
 

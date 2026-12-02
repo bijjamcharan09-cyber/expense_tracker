@@ -11,6 +11,7 @@
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <title>User Profile - Expense Tracker</title>
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
@@ -23,16 +24,54 @@
   {% endwith %}
 
   <main class="profile-main">
-    <section class="panel profile-card">
+    <section class="panel profile-card" id="profile-details-section">
       <h2>Profile Details</h2>
       <div class="profile-meta">
-        <div class="profile-avatar">{{ user.full_name[:1] | upper }}</div>
+        {% if current_user_avatar_url %}
+        <img src="{{ current_user_avatar_url }}" alt="{{ user.full_name }}" width="52" height="52" class="profile-avatar-img" data-user-avatar-img>
+        <div class="profile-avatar" data-user-avatar-fallback hidden>{{ user.full_name[:1] | upper }}</div>
+        {% else %}
+        <img src="" alt="{{ user.full_name }}" width="52" height="52" class="profile-avatar-img" data-user-avatar-img hidden>
+        <div class="profile-avatar" data-user-avatar-fallback>{{ user.full_name[:1] | upper }}</div>
+        {% endif %}
         <div class="profile-meta-text">
           <strong class="profile-name">{{ user.full_name }}</strong>
           <span class="profile-email">{{ user.email }}</span>
           <span class="badge {% if user.role == 'admin' %}badge-admin{% else %}badge-user{% endif %}">
             {{ user.role | capitalize }} Account
           </span>
+        </div>
+      </div>
+
+      <div id="profile-picture-section" class="avatar-upload-card">
+        <h3>Profile Picture</h3>
+        <div id="avatar-upload-feedback" class="alert" role="status" hidden></div>
+        <div class="avatar-editor">
+          <div class="avatar-preview-box">
+            {% if current_user_avatar_url %}
+            <img src="{{ current_user_avatar_url }}" alt="Profile picture preview" width="72" height="72" class="avatar-preview-img" id="avatar-preview-img">
+            <div class="avatar-preview-fallback" id="avatar-preview-fallback" hidden>{{ user.full_name[:1] | upper }}</div>
+            {% else %}
+            <img src="" alt="Profile picture preview" width="72" height="72" class="avatar-preview-img" id="avatar-preview-img" hidden>
+            <div class="avatar-preview-fallback" id="avatar-preview-fallback">{{ user.full_name[:1] | upper }}</div>
+            {% endif %}
+          </div>
+          <div class="avatar-controls">
+            <form id="avatar-upload-form" method="POST" action="{{ url_for('views.upload_avatar') }}" enctype="multipart/form-data" class="avatar-upload-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label for="avatar-file-input" class="avatar-file-label">
+                Choose a PNG, JPG, or WEBP image (max 2 MB)
+                <input type="file" id="avatar-file-input" name="avatar" accept="image/png,image/jpeg,image/webp" required>
+              </label>
+              <div class="avatar-btn-row">
+                <button type="submit" id="btn-upload-avatar" class="btn-primary btn-sm">Save Profile Picture</button>
+              </div>
+            </form>
+            <form id="avatar-delete-form" method="POST" action="{{ url_for('views.delete_avatar') }}" class="avatar-delete-form" {% if not current_user_avatar_url %}hidden{% endif %}>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" id="btn-delete-avatar" class="btn-outline btn-sm btn-danger">Remove Picture</button>
+            </form>
+          </div>
         </div>
       </div>
 
@@ -87,6 +126,8 @@
       </form>
     </section>
   </main>
+  <script src="{{ url_for('static', filename='settings-menu.js') }}"></script>
+  <script src="{{ url_for('static', filename='profile-avatar.js') }}"></script>
   <script src="{{ url_for('static', filename='pwa.js') }}"></script>
   <script src="{{ url_for('static', filename='password-toggle.js') }}"></script>
 </body>

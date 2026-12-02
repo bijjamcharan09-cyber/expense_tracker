@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from flask import (
     Blueprint,
     Response,
+    abort,
     current_app,
     redirect,
     render_template,
@@ -16,6 +17,12 @@ from flask import (
 )
 
 from . import db
+from .services.avatars import (
+    AvatarValidationError,
+    get_user_avatar_info,
+    remove_user_avatar,
+    save_user_avatar,
+)
 from .auth import (
     admin_required,
     get_current_user,
@@ -340,7 +347,86 @@ def profile():
             except ValidationError as err:
                 error = str(err)
 
+    if request.args.get("avatar_updated") == "1":
+        success = "Profile picture updated successfully."
+    elif request.args.get("avatar_removed") == "1":
+        success = "Profile picture removed."
+
     return render_template("profile.html", user=user, error=error, success=success)
+
+
+@views_bp.get("/profile/avatar")
+@login_required
+def get_avatar():
+    """Serve the currently authenticated user's profile picture."""
+    user = get_current_user()
+    info = get_user_avatar_info(user["id"])
+    if not info:
+        abort(404)
+    resp = Response(info["path"].read_bytes(), mimetype=info["mimetype"])
+    resp.headers["Cache-Control"] = "private, no-cache, no-store, must-revalidate"
+    return resp
+
+
+@views_bp.get("/profile/avatar/<int:user_id>")
+@login_required
+def get_user_avatar_by_id(user_id):
+    """Serve a user's profile picture only to the owning user (strict IDOR prevention)."""
+    user = get_current_user()
+    if user["id"] != user_id:
+        abort(403)
+    info = get_user_avatar_info(user_id)
+    if not info:
+        abort(404)
+    resp = Response(info["path"].read_bytes(), mimetype=info["mimetype"])
+    resp.headers["Cache-Control"] = "private, no-cache, no-store, must-revalidate"
+    return resp
+
+
+@views_bp.post("/profile/avatar")
+@login_required
+def upload_avatar():
+    """Upload or replace the authenticated user's profile picture."""
+    user = get_current_user()
+    if not validate_csrf():
+        return render_template("profile.html", user=user, error="Security token mismatch. Please try again.", success=None), 403
+
+    try:
+        info = save_user_avatar(user["id"], request.files.get("avatar"))
+        db.audit_log(
+            action="avatar_upload",
+            entity_type="user",
+            entity_id=str(user["id"]),
+            user_id=user["id"],
+            metadata={"mimetype": info["mimetype"]},
+        )
+        return redirect(url_for("views.profile", avatar_updated=1))
+    except AvatarValidationError as err:
+        return render_template("profile.html", user=user, error=str(err), success=None), 400
+
+
+@views_bp.post("/profile/avatar/delete")
+@login_required
+def delete_avatar():
+    """Remove the authenticated user's profile picture."""
+    user = get_current_user()
+    if not validate_csrf():
+        return render_template("profile.html", user=user, error="Security token mismatch. Please try again.", success=None), 403
+
+    if remove_user_avatar(user["id"]):
+        db.audit_log(
+            action="avatar_delete",
+            entity_type="user",
+            entity_id=str(user["id"]),
+            user_id=user["id"],
+        )
+    return redirect(url_for("views.profile", avatar_removed=1))
+
+
+@views_bp.get("/support")
+def support():
+    """Dedicated Support & Help page."""
+    return render_template("support.html", base_currency=current_app.config["BASE_CURRENCY"])
 
 
 @views_bp.get("/admin")

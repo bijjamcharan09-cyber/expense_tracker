@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Support &amp; Help - Expense Tracker{% endblock %}
+
+{% block content %}
+  {% with header_title='Support & Help', show_balance=False, show_dashboard_link=True %}
+    {% include "_app_header.html" %}
+  {% endwith %}
+
+  <main class="profile-main support-main">
+    {% if current_user or is_guest %}
+      {% with active_page='support', active_label='Support & Help' %}
+        {% include "_feature_nav.html" %}
+      {% endwith %}
+    {% endif %}
+
+    <section class="panel wide" aria-labelledby="support-h">
+      <div class="panel-header-row">
+        <div>
+          <h2 id="support-h">Support &amp; Help Center</h2>
+          <p class="section-desc">Guides, troubleshooting, and security documentation for Expense Tracker.</p>
+        </div>
+        <a href="{{ github_repo_url }}/issues" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm support-issue-link">
+          Report an Issue ↗
+        </a>
+      </div>
+
+      <div class="support-grid">
+        <article class="support-card">
+          <h3>Core Financial Modules</h3>
+          <ul class="support-list">
+            <li><strong>Dashboard &amp; Transactions:</strong> Log income and expenses, edit entries inline, filter by Day, Month, Year, or Last N days, and view category charts.</li>
+            <li><strong>Budgets:</strong> Set weekly or monthly spending limits globally or per category with customizable warning thresholds.</li>
+            <li><strong>Recurring Transactions:</strong> Automate salary, rent, and recurring bills; pause, resume, or process due items anytime.</li>
+            <li><strong>Subscriptions &amp; Analytics:</strong> Track upcoming renewals across currencies and view cash flow projections on Reports &amp; Analytics.</li>
+          </ul>
+        </article>
+
+        <article class="support-card">
+          <h3>Excel Import &amp; Export</h3>
+          <ul class="support-list">
+            <li>Download the sample <code>.xlsx</code> template directly from the Import modal to match required column headers.</li>
+            <li>Supported columns: <strong>Date, Title, Category, Amount, Payment Method, Description</strong> (max upload size: 4 MB).</li>
+            <li>All imported and exported cells are sanitized against spreadsheet formula injection.</li>
+          </ul>
+        </article>
+
+        <article class="support-card">
+          <h3>Account &amp; Profile Pictures</h3>
+          <ul class="support-list">
+            <li>Open the <strong>Settings</strong> menu in the header to upload a profile picture or update your name and password.</li>
+            <li>Accepted avatar formats: <strong>PNG, JPG, or WEBP</strong> up to <strong>2 MB</strong>. Images are verified server-side and restricted to your account.</li>
+            <li>Use the eye icon on password inputs to toggle visibility safely while typing.</li>
+          </ul>
+        </article>
+
+        <article class="support-card">
+          <h3>Privacy, Roles &amp; PWA</h3>
+          <ul class="support-list">
+            <li><strong>User Isolation:</strong> Standard users and admins only access their own financial records and profile pictures.</li>
+            <li><strong>Guest Trial:</strong> Runs in an isolated 30-minute temporary session without access to registered user records or admin tools.</li>
+            <li><strong>Installable App:</strong> Use the <em>Install App</em> option when prompted by your browser for standalone mobile and desktop launch.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+{% endblock %}
